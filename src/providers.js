@@ -34,6 +34,25 @@ export async function createLLM() {
     });
   }
 
+  // Gateway: OpenAI-compatible endpoint with custom base URL
+  if (provider === "gateway") {
+    const { ChatOpenAI } = await import("@langchain/openai");
+
+    console.log(`   LLM provider: Custom Gateway`);
+    console.log(`   Base URL:     ${config.gatewayBaseUrl}`);
+    console.log(`   Model:        ${config.gatewayLlmModel}`);
+
+    return new ChatOpenAI({
+      openAIApiKey: config.gatewayApiKey,
+      modelName: config.gatewayLlmModel,
+      temperature: config.llmTemperature,
+      maxTokens: 1024,
+      configuration: {
+        baseURL: config.gatewayBaseUrl,
+      },
+    });
+  }
+
   // Default: OpenAI
   const { ChatOpenAI } = await import("@langchain/openai");
 
@@ -71,6 +90,22 @@ export async function createEmbeddings() {
     });
   }
 
+  // Gateway: OpenAI-compatible endpoint with custom base URL
+  if (provider === "gateway") {
+    const { OpenAIEmbeddings } = await import("@langchain/openai");
+
+    console.log(`   Embeddings provider: Custom Gateway`);
+    console.log(`   Model:               ${config.gatewayEmbeddingModel}`);
+
+    return new OpenAIEmbeddings({
+      openAIApiKey: config.gatewayApiKey,
+      modelName: config.gatewayEmbeddingModel,
+      configuration: {
+        baseURL: config.gatewayBaseUrl,
+      },
+    });
+  }
+
   // Default: OpenAI
   const { OpenAIEmbeddings } = await import("@langchain/openai");
 
@@ -93,6 +128,14 @@ export function getProviderInfo() {
       llmModel: config.bedrockLlmModel,
       embeddingModel: config.bedrockEmbeddingModel,
       region: config.awsRegion,
+    };
+  }
+  if (config.llmProvider === "gateway") {
+    return {
+      provider: "gateway",
+      llmModel: config.gatewayLlmModel,
+      embeddingModel: config.gatewayEmbeddingModel,
+      baseUrl: config.gatewayBaseUrl,
     };
   }
   return {

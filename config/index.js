@@ -17,11 +17,11 @@ function optionalEnv(name, fallback) {
 }
 
 // ── Determine provider ───────────────────────
-// "openai" (default) or "bedrock"
+// "openai" (default), "bedrock", or "gateway"
 const llmProvider = optionalEnv("LLM_PROVIDER", "openai").toLowerCase();
 
-if (!["openai", "bedrock"].includes(llmProvider)) {
-  console.error(`❌ Invalid LLM_PROVIDER: "${llmProvider}". Must be "openai" or "bedrock".`);
+if (!["openai", "bedrock", "gateway"].includes(llmProvider)) {
+  console.error(`❌ Invalid LLM_PROVIDER: "${llmProvider}". Must be "openai", "bedrock", or "gateway".`);
   process.exit(1);
 }
 
@@ -34,6 +34,13 @@ const config = {
   openaiApiKey: llmProvider === "openai" ? requireEnv("OPENAI_API_KEY") : optionalEnv("OPENAI_API_KEY", ""),
   openaiLlmModel: optionalEnv("OPENAI_LLM_MODEL", optionalEnv("LLM_MODEL", "gpt-3.5-turbo")),
   openaiEmbeddingModel: optionalEnv("OPENAI_EMBEDDING_MODEL", optionalEnv("EMBEDDING_MODEL", "text-embedding-ada-002")),
+
+  // --- Custom LLM Gateway (only required if provider=gateway) ---
+  // Any OpenAI-compatible endpoint (e.g. a self-hosted proxy routing to Bedrock/Claude)
+  gatewayBaseUrl: llmProvider === "gateway" ? requireEnv("GATEWAY_BASE_URL") : optionalEnv("GATEWAY_BASE_URL", ""),
+  gatewayApiKey: llmProvider === "gateway" ? requireEnv("GATEWAY_API_KEY") : optionalEnv("GATEWAY_API_KEY", ""),
+  gatewayLlmModel: optionalEnv("GATEWAY_LLM_MODEL", "bedrock-claude-sonnet-4"),
+  gatewayEmbeddingModel: optionalEnv("GATEWAY_EMBEDDING_MODEL", "text-embedding-ada-002"),
 
   // --- AWS Bedrock (only required if provider=bedrock) ---
   awsRegion: optionalEnv("AWS_REGION", "us-east-1"),
@@ -76,6 +83,10 @@ if (llmProvider === "bedrock") {
   console.log(`   Region:     ${config.awsRegion}`);
   console.log(`   LLM:        ${config.bedrockLlmModel}`);
   console.log(`   Embeddings: ${config.bedrockEmbeddingModel}`);
+} else if (llmProvider === "gateway") {
+  console.log(`   Base URL:   ${config.gatewayBaseUrl}`);
+  console.log(`   LLM:        ${config.gatewayLlmModel}`);
+  console.log(`   Embeddings: ${config.gatewayEmbeddingModel}`);
 } else {
   console.log(`   LLM:        ${config.openaiLlmModel}`);
   console.log(`   Embeddings: ${config.openaiEmbeddingModel}`);
